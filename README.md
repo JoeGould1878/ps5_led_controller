@@ -1,53 +1,68 @@
-| Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-H21 | ESP32-H4 | ESP32-P4 | ESP32-S2 | ESP32-S3 | Linux |
-| ----------------- | ----- | -------- | -------- | -------- | -------- | --------- | -------- | --------- | -------- | -------- | -------- | -------- | ----- |
+# PS5 LED Controller
 
-# Hello World Example
+An ESP32 project that reads a PlayStation 5 (DualSense) controller over Bluetooth and lights four LEDs from its face buttons. Built with [Bluepad32](https://github.com/ricardoquesada/bluepad32) and ESP-IDF, in C.
 
-Starts a FreeRTOS task to print "Hello World".
+<!-- ADD: photo or short clip of the LEDs reacting to the controller -->
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+## What it does
 
-## How to use example
+- Pairs with a DualSense controller over Bluetooth.
+- Each face button drives one LED: Cross, Circle, Square and Triangle.
+- The R1 shoulder button switches between two behaviours. In one, an LED is on only while its button is held. In the other, pressing the button toggles the LED on or off.
+- It is event-driven. A Bluepad32 callback runs when the controller sends new data, and `main` just sets things up and hands over to the Bluetooth stack.
 
-Follow detailed instructions provided specifically for this example.
+## Hardware
 
-Select the instructions depending on Espressif chip installed on your development board:
+| Part | Notes |
+| --- | --- |
+| ESP32 dev board (classic ESP32) | The DualSense uses Bluetooth Classic, which the S3, C3 and similar chips do not have |
+| 4 LEDs + resistors | One per face button |
+| PS5 DualSense controller | |
 
-- [ESP32 Getting Started Guide](https://docs.espressif.com/projects/esp-idf/en/stable/get-started/index.html)
-- [ESP32-S2 Getting Started Guide](https://docs.espressif.com/projects/esp-idf/en/latest/esp32s2/get-started/index.html)
+LED pins (set at the top of `main/main.c` and `components/gamepad_interface/gamepad_interface.c`):
 
+| Button | GPIO |
+| --- | --- |
+| Cross | 25 |
+| Circle | 26 |
+| Square | 27 |
+| Triangle | 32 |
 
-## Example folder contents
+Wire each LED from its GPIO through a resistor (around 330 Ω) to GND.
 
-The project **hello_world** contains one source file in C language [hello_world_main.c](main/hello_world_main.c). The file is located in folder [main](main).
+## Build and flash
 
-ESP-IDF projects are built using CMake. The project build configuration is contained in `CMakeLists.txt` files that provide set of directives and instructions describing the project's source files and targets (executable, library, or both).
+Bluepad32 is expected in the `bluepad32/` folder. If it is empty after cloning:
 
-Below is short explanation of remaining files in the project folder.
-
+```sh
+git clone --recursive https://github.com/ricardoquesada/bluepad32 bluepad32
 ```
-├── CMakeLists.txt
-├── pytest_hello_world.py      Python script used for automated testing
-├── main
-│   ├── CMakeLists.txt
-│   └── hello_world_main.c
-└── README.md                  This is the file you are currently reading
+
+Then, with ESP-IDF activated:
+
+```sh
+idf.py set-target esp32
+idf.py build
+idf.py -p /dev/ttyUSB0 flash monitor
 ```
 
-For more information on structure and contents of ESP-IDF projects, please refer to Section [Build System](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-guides/build-system.html) of the ESP-IDF Programming Guide.
+## Pairing the controller
 
-## Troubleshooting
+1. Put the DualSense in pairing mode: hold **PS** and **Create** together until the light bar flashes quickly.
+2. Wait for the ESP32 log to show the controller connecting.
+3. Press the face buttons.
 
-* Program upload failure
+Pairing information is stored in the ESP32's NVS flash, so it reconnects after a reset.
 
-    * Hardware connection is not correct: run `idf.py -p PORT monitor`, and reboot your board to see if there are any output logs.
-    * The baud rate for downloading is too high: lower your baud rate in the `menuconfig` menu, and try again.
+## Layout
 
-## Technical support and feedback
+```text
+main/                          app_main: NVS and GPIO setup, then starts the gamepad interface
+components/gamepad_interface/  Bluepad32 platform callbacks, button state as a bitmask
+bluepad32/                     Bluepad32 (external, see above)
+```
 
-Please use the following feedback channels:
+## Credits
 
-* For technical queries, go to the [esp32.com](https://esp32.com/) forum
-* For a feature request or bug report, create a [GitHub issue](https://github.com/espressif/esp-idf/issues)
-
-We will get back to you as soon as possible.
+- [Bluepad32](https://github.com/ricardoquesada/bluepad32) by Ricardo Quesada does the Bluetooth gamepad handling. The platform callback structure in `gamepad_interface.c` is adapted from its custom-platform example, as marked in the file.
+- Written by Joe Gould.
