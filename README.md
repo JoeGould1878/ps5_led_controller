@@ -2,8 +2,6 @@
 
 An ESP32 project that reads a PlayStation 5 (DualSense) controller over Bluetooth and lights four LEDs from its face buttons. Built with [Bluepad32](https://github.com/ricardoquesada/bluepad32) and ESP-IDF, in C.
 
-<!-- ADD: photo or short clip of the LEDs reacting to the controller -->
-
 ## What it does
 
 - Pairs with a DualSense controller over Bluetooth.
